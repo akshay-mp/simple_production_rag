@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src')))
 
 from core import db_manager
+from core.db_manager import DatabaseManagerError
 
 
 class TestDbManager(unittest.TestCase):
@@ -74,13 +75,21 @@ class TestDbManager(unittest.TestCase):
         filename = "test_document.pdf"
         redis_index_name = "test_index"
         
-        # Add document record twice
-        with patch('builtins.print') as mock_print:
+        # Add document record twice - should handle gracefully
+        with patch('core.db_manager.logger') as mock_logger:
             db_manager.add_document_record(filename, redis_index_name)
             db_manager.add_document_record(filename, redis_index_name)
             
-            # Verify the duplicate message was printed
-            mock_print.assert_called_with(f"Record for {filename} already exists.")
+            # Verify the duplicate warning was logged
+            mock_logger.warning.assert_called_with(f"Record for {filename} already exists. Skipping insertion.")
+            
+        # Verify only one record exists in database
+        with sqlite3.connect(self.temp_db_path) as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT COUNT(*) FROM documents WHERE filename = ?", (filename,))
+            count = cursor.fetchone()[0]
+            
+        self.assertEqual(count, 1)
     
     def test_get_document_info_exists(self):
         """Test getting document info that exists"""
@@ -287,6 +296,96 @@ class TestDbManager(unittest.TestCase):
         history = db_manager.get_chat_history(session_id)
         
         self.assertEqual(len(history), 0)
+
+    # --- Error Handling Tests ---
+    
+    @patch('core.db_manager.sqlite3.connect')
+    def test_init_db_error(self, mock_connect):
+        """Test database initialization error handling"""
+        # Mock a database error during initialization
+        mock_connect.side_effect = sqlite3.Error("Database connection failed")
+        
+        with self.assertRaises(DatabaseManagerError) as context:
+            db_manager.init_db()
+        
+        self.assertIn("Failed to initialize the database", str(context.exception))
+    
+    @patch('core.db_manager.sqlite3.connect')
+    def test_add_document_record_error(self, mock_connect):
+        """Test add document record error handling"""
+        # Mock a database error
+        mock_connect.side_effect = sqlite3.Error("Database error")
+        
+        with self.assertRaises(DatabaseManagerError) as context:
+            db_manager.add_document_record("test.pdf", "test_index")
+        
+        self.assertIn("Failed to add record for test.pdf", str(context.exception))
+    
+    @patch('core.db_manager.sqlite3.connect')
+    def test_get_document_info_error(self, mock_connect):
+        """Test get document info error handling"""
+        # Mock a database error
+        mock_connect.side_effect = sqlite3.Error("Database error")
+        
+        with self.assertRaises(DatabaseManagerError) as context:
+            db_manager.get_document_info("test.pdf")
+        
+        self.assertIn("Failed to retrieve info for test.pdf", str(context.exception))
+    
+    @patch('core.db_manager.sqlite3.connect')
+    def test_create_new_session_error(self, mock_connect):
+        """Test create new session error handling"""
+        # Mock a database error
+        mock_connect.side_effect = sqlite3.Error("Database error")
+        
+        with self.assertRaises(DatabaseManagerError) as context:
+            db_manager.create_new_session(1, "Test Session")
+        
+        self.assertIn("Failed to create a new session", str(context.exception))
+    
+    @patch('core.db_manager.sqlite3.connect')
+    def test_get_sessions_for_document_error(self, mock_connect):
+        """Test get sessions for document error handling"""
+        # Mock a database error
+        mock_connect.side_effect = sqlite3.Error("Database error")
+        
+        with self.assertRaises(DatabaseManagerError) as context:
+            db_manager.get_sessions_for_document(1)
+        
+        self.assertIn("Failed to retrieve sessions", str(context.exception))
+    
+    @patch('core.db_manager.sqlite3.connect')
+    def test_update_session_name_error(self, mock_connect):
+        """Test update session name error handling"""
+        # Mock a database error
+        mock_connect.side_effect = sqlite3.Error("Database error")
+        
+        with self.assertRaises(DatabaseManagerError) as context:
+            db_manager.update_session_name(1, "New Name")
+        
+        self.assertIn("Failed to update session name", str(context.exception))
+    
+    @patch('core.db_manager.sqlite3.connect')
+    def test_add_message_to_history_error(self, mock_connect):
+        """Test add message to history error handling"""
+        # Mock a database error
+        mock_connect.side_effect = sqlite3.Error("Database error")
+        
+        with self.assertRaises(DatabaseManagerError) as context:
+            db_manager.add_message_to_history(1, "user", "test message")
+        
+        self.assertIn("Failed to save message", str(context.exception))
+    
+    @patch('core.db_manager.sqlite3.connect')
+    def test_get_chat_history_error(self, mock_connect):
+        """Test get chat history error handling"""
+        # Mock a database error
+        mock_connect.side_effect = sqlite3.Error("Database error")
+        
+        with self.assertRaises(DatabaseManagerError) as context:
+            db_manager.get_chat_history(1)
+        
+        self.assertIn("Failed to retrieve chat history", str(context.exception))
 
 
 if __name__ == '__main__':

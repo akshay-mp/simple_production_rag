@@ -38,16 +38,26 @@ st.set_page_config(page_title="Auto-named Sessions Chat", page_icon="📚")
 # --- Helper Functions (No changes here) ---
 @st.cache_resource
 def get_qa_chain(index_name: str, redis_url: str):
-    # ... (same as before) ...
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
-    vector_store = Redis.from_existing_index(
-        embedding=embeddings, index_name=index_name, redis_url=redis_url
-    )
-    retriever = vector_store.as_retriever(search_type="similarity", search_kwargs={"k": 3})
-    llm = ChatGoogleGenerativeAI(model="gemini-2.0-flash", temperature=0)
-    return RetrievalQA.from_chain_type(
-        llm=llm, chain_type="stuff", retriever=retriever, return_source_documents=True
-    )
+    try:
+        # ... (same as before) ...
+        embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
+        vector_store = Redis.from_existing_index(
+            embedding=embeddings, index_name=index_name, redis_url=redis_url
+        )
+        retriever = vector_store.as_retriever(search_type="similarity", search_kwargs={"k": 3})
+        llm = ChatGoogleGenerativeAI(model="gemini-2.0-flash", temperature=0)
+        return RetrievalQA.from_chain_type(
+            llm=llm, chain_type="stuff", retriever=retriever, return_source_documents=True
+        )
+    except Exception as e:
+        # Handle Google API key errors gracefully
+        error_msg = str(e)
+        if "API key not valid" in error_msg or "API_KEY_INVALID" in error_msg:
+            raise ValueError("❌ Invalid Google API Key: Please check your GOOGLE_API_KEY in the .env file. Make sure it's a valid key")
+        elif "API key" in error_msg.lower():
+            raise ValueError("❌ Google API Key Error: Please verify your GOOGLE_API_KEY is correctly configured in the .env file.")
+        else:
+            raise ValueError(f"❌ Configuration Error: {error_msg}")
 
 # --- UI Sidebar ---
 with st.sidebar:
@@ -136,11 +146,21 @@ if "selected_session_id" in st.session_state:
         # ----------------------------------------------------
 
         # Get and display AI response
-        qa_chain = get_qa_chain(st.session_state.redis_index_name, "redis://localhost:6379")
-        response = qa_chain.invoke({"query": user_input})
-        ai_response = response["result"]
-        st.session_state.messages.append({"role": "assistant", "content": ai_response})
-        with st.chat_message("assistant"): st.markdown(ai_response)
-        add_message_to_history(st.session_state.selected_session_id, "assistant", ai_response)
+        try:
+            qa_chain = get_qa_chain(st.session_state.redis_index_name, "redis://localhost:6379")
+            response = qa_chain.invoke({"query": user_input})
+            ai_response = response["result"]
+            st.session_state.messages.append({"role": "assistant", "content": ai_response})
+            with st.chat_message("assistant"): st.markdown(ai_response)
+            add_message_to_history(st.session_state.selected_session_id, "assistant", ai_response)
+        except ValueError as e:
+            # Handle configuration errors with user-friendly messages
+            error_message = str(e)
+            st.error(error_message)
+            st.info("💡 **How to fix:** Check your `.env` file and ensure your GOOGLE_API_KEY is properly configured.")
+        except Exception as e:
+            # Handle any other unexpected errors
+            st.error(f"❌ An unexpected error occurred: {str(e)}")
+            st.info("💡 Please check your configuration and try again.")
 else:
     st.info("Please upload and process a document to begin chatting.")
