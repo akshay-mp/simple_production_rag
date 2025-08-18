@@ -20,16 +20,7 @@ This documentation includes comprehensive PlantUML diagrams that have been stand
 ### System Component Flows (`system_components/`)
 - `document_processing_flow.puml` - PDF upload and vectorization process
 - `session_management_flow.puml` - Chat session management
-- `chat_query_flow.puml` - Query processing and response generation
-
-### Recent Fixes Applied
-✅ Added proper diagram naming conventions  
-✅ Standardized theming across all diagrams  
-✅ Added descriptive titles to all diagrams  
-✅ Fixed incomplete sequence flows  
-✅ Corrected numbering sequences  
-✅ Enhanced component relationships and labels  
-✅ Moved misplaced files to correct locations  
+- `chat_query_flow.puml` - Query processing and response generation 
 
 ## Table of Contents
 
