@@ -1,0 +1,34 @@
+
+@startuml
+title Session Management Flow - User Session Lifecycle
+skinparam monochrome true
+
+actor "User" as User
+participant "Streamlit UI" as UI
+participant "DB Manager" as DbManager
+database "SQLite Database" as SQLite
+
+User -> UI : Start new session
+activate UI
+UI -> DbManager : Create new session
+activate DbManager
+DbManager -> SQLite : Generate unique session ID
+activate SQLite
+SQLite --> DbManager : Return session record
+deactivate SQLite
+note right of DbManager : Session includes:\n- Unique ID\n- Timestamp\n- User preferences
+DbManager --> UI : Session created successfully
+deactivate DbManager
+UI --> User : Display session interface
+deactivate UI
+
+== Session Usage ==
+
+User -> UI : Interact with system
+UI -> DbManager : Update session activity
+activate DbManager
+DbManager -> SQLite : Log activity and timestamp
+SQLite --> DbManager : Confirm update
+DbManager --> UI : Continue session
+deactivate DbManager
+@enduml

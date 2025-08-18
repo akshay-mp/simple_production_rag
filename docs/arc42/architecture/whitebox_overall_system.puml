@@ -1,0 +1,27 @@
+
+@startuml
+title System Components - RAG Chat System
+skinparam monochrome true
+
+package "RAG Chat System" {
+  component "chat_app.py" as ChatApp
+  component "rag_processor.py" as RagProcessor
+  component "db_manager.py" as DbManager
+  component "settings.py" as Settings
+}
+
+database "Redis Vector Store" as Redis
+database "SQLite Database" as SQLite
+cloud "Google AI Services" as GoogleAI
+
+ChatApp --> RagProcessor : Process user requests
+ChatApp --> DbManager : Manage session data
+RagProcessor --> Redis : Store/retrieve vectors
+RagProcessor --> GoogleAI : AI service calls
+DbManager --> SQLite : Metadata operations
+RagProcessor --> Settings : Load configuration
+DbManager --> Settings : Access config
+
+note right of RagProcessor : Core processing logic\nfor RAG operations
+note right of DbManager : Database abstraction\nand session handling
+@enduml

@@ -1,0 +1,22 @@
+
+@startuml
+title Production Environment - RAG Chat System
+skinparam monochrome true
+
+node "Docker Container" {
+  component "Python Application" as PyApp
+  component "Streamlit UI" as Streamlit
+}
+
+database "External Redis Cluster" as Redis
+storage "Persistent Volume" as Volume
+cloud "Google AI Services" as GoogleAI
+
+PyApp --> Streamlit : Serves UI on :8501
+PyApp --> Redis : Vector operations (external service)
+PyApp --> Volume : Persistent SQLite storage
+PyApp --> GoogleAI : API calls for embeddings & chat
+
+note right of Redis : Managed Redis service\nfor scalability
+note right of Volume : Persistent storage\nfor data durability
+@enduml

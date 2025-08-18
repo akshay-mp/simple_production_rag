@@ -1,0 +1,19 @@
+
+@startuml
+title Development Environment - RAG Chat System
+skinparam monochrome true
+
+node "Developer Machine" {
+  component "Python Application" as PyApp
+  component "Streamlit UI" as Streamlit
+  database "Redis Vector Store" as Redis
+  database "SQLite Database" as SQLite
+}
+
+cloud "Google AI Services" as GoogleAI
+
+PyApp --> Streamlit : Serves UI on :8501
+PyApp --> Redis : Vector operations on :6379
+PyApp --> SQLite : Metadata storage
+PyApp --> GoogleAI : API calls for embeddings & chat
+@enduml

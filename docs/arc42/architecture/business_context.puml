@@ -1,0 +1,23 @@
+
+@startuml
+title Business Context - RAG Chat System
+skinparam monochrome true
+
+actor "User" as User
+participant "RAG Chat System" as System
+participant "Google AI Services" as GoogleAI
+database "Redis Vector Store" as Redis
+
+User -> System : Interacts with chat interface
+activate System
+System -> GoogleAI : Uses for embeddings and chat completion
+activate GoogleAI
+GoogleAI --> System : Returns AI responses
+deactivate GoogleAI
+System -> Redis : Stores and retrieves document vectors
+activate Redis
+Redis --> System : Vector search results
+deactivate Redis
+System --> User : Chat responses with context
+deactivate System
+@enduml

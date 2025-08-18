@@ -1,0 +1,35 @@
+
+@startuml
+title Document Processing Flow - PDF Upload and Indexing
+skinparam monochrome true
+
+actor "User" as User
+participant "Streamlit UI" as UI
+participant "RAG Processor" as Processor
+participant "Google AI Embeddings" as GoogleAI
+database "Redis Vector Store" as Redis
+database "SQLite Database" as SQLite
+
+User -> UI : Upload PDF document
+activate UI
+UI -> Processor : Process uploaded document
+activate Processor
+Processor -> Processor : Extract and chunk text
+note right : Text chunking with\noverlap for context
+Processor -> GoogleAI : Generate embeddings for chunks
+activate GoogleAI
+GoogleAI --> Processor : Return vector embeddings
+deactivate GoogleAI
+Processor -> Redis : Store vectors with metadata
+activate Redis
+Redis --> Processor : Confirm storage
+deactivate Redis
+Processor -> SQLite : Save document metadata
+activate SQLite
+SQLite --> Processor : Confirm metadata save
+deactivate SQLite
+Processor --> UI : Processing complete
+deactivate Processor
+UI --> User : Display success message
+deactivate UI
+@enduml

@@ -1,0 +1,32 @@
+@startuml
+title Chat Query Flow - User Interaction Process
+skinparam monochrome true
+
+actor "User" as User
+participant "Streamlit UI" as UI
+participant "Chat Logic" as ChatLogic
+database "Redis Vector Store" as Redis
+participant "Google AI Chat" as GoogleAI
+database "SQLite Database" as SQLite
+
+User -> UI : Send query message
+activate UI
+UI -> ChatLogic : Process user query
+activate ChatLogic
+ChatLogic -> Redis : Vector similarity search
+activate Redis
+Redis --> ChatLogic : Return relevant documents
+deactivate Redis
+ChatLogic -> GoogleAI : Generate response with context
+activate GoogleAI
+GoogleAI --> ChatLogic : Return AI response
+deactivate GoogleAI
+ChatLogic -> SQLite : Save interaction to history
+activate SQLite
+SQLite --> ChatLogic : Confirm save
+deactivate SQLite
+ChatLogic --> UI : Return formatted response
+deactivate ChatLogic
+UI --> User : Display response with sources
+deactivate UI
+@enduml

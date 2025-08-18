@@ -1,0 +1,33 @@
+
+@startuml
+title Technical Context - RAG Chat System
+skinparam monochrome true
+
+participant "Streamlit UI" as UI
+participant "RAG Processor" as Processor
+participant "DB Manager" as DBManager
+participant "Google AI API" as GoogleAI
+database "Redis Vector Store" as Redis
+database "SQLite Database" as SQLite
+
+UI -> Processor : User interactions
+activate Processor
+Processor -> GoogleAI : Generate embeddings/chat
+activate GoogleAI
+GoogleAI --> Processor : AI responses
+deactivate GoogleAI
+Processor -> Redis : Store/retrieve vectors
+activate Redis
+Redis --> Processor : Vector search results
+deactivate Redis
+Processor -> DBManager : Session management
+activate DBManager
+DBManager -> SQLite : Manage metadata
+activate SQLite
+SQLite --> DBManager : Data operations
+deactivate SQLite
+DBManager --> Processor : Session data
+deactivate DBManager
+Processor --> UI : Response with context
+deactivate Processor
+@enduml
